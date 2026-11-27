@@ -1,10 +1,45 @@
-# 回答设置 · Response Tuner
+# Response Tuner · 回答调节器
 
-A local Codex plugin with independent controls for boilerplate reduction and answer detail.
+**少些套话，回答详略由你调节。**
 
-**版本 0.3.2 · MIT · Windows 安装流程**
+Response Tuner gives you two independent controls for AI responses: how much repetitive boilerplate to remove, and how much detail to include. Keep an answer brief, or ask for a full explanation with fewer repeated caveats and preambles.
 
-这是一个本地 Codex 插件，分别设置**减少套话**和**详细程度**。信任插件的启动钩子后，每个对话默认应用已保存的设置，也可以单独关闭某个对话。例如，两个档位都设为 4，表示正文只留影响判断和操作的提醒，同时全面分析问题。
+The local Codex edition saves preferences for each conversation, supports global defaults and one-answer overrides, and can keep useful extra explanations in a separate notes file. Conditions that affect a decision or action stay in the main answer.
+
+**Available now:** local Codex plugin v0.3.2, MIT licensed. The Windows installation flow is documented and has been tested. Automatic loading requires installation and trust for the plugin's two hooks. A separate skills edition for the public plugin directory is in preparation and has not been published.
+
+## 两件事分别调
+
+有时只想快速拿到结论，有时又需要把原因和步骤讲透。与此同时，重复的开场、客套话和提醒可能并没有增加信息。
+
+Response Tuner 把这些偏好分成两个独立的 0–4 档选项：**减少套话**决定保留多少相关提醒，**详细程度**决定解释展开到什么程度。你可以要求回答更详细，同时减少重复套话；也可以只要结论、必要步骤和关键条件。
+
+在本地完整版中，设置可以按对话单独保存。工作分析、学习讨论和临时查询各用各的档位，也可以让新对话跟随全局默认。有价值但不影响当前判断的补充说明可以单独存放，正文保留需要立刻知道的信息。
+
+## 常用组合
+
+下面是设置示例，说明每组档位希望得到的回答方式。
+
+| 使用需要 | 减少套话 | 详细程度 | 表达偏好 |
+| --- | --- | --- | --- |
+| 快速查询 | 4 | 0 | 直接给结论、必要步骤和关键条件。 |
+| 学习一个新概念 | 4 | 3 | 少些重复提醒，展开解释原因、步骤和例子。 |
+| 比较几种方案 | 4 | 4 | 按问题需要分析依据、取舍和适用条件。 |
+
+可以直接说：“这个对话减少套话设为 4，详细程度设为 3。”两个选项独立，只调整其中一个时，另一个保持原有设置。
+
+## 选择版本
+
+| | 本地 Codex 完整版 | 商店技能版 |
+| --- | --- | --- |
+| 当前状态 | 已公开发布 v0.3.2 | 准备中，尚未上架 |
+| 自动应用 | 安装并信任钩子后自动加载设置 | 由宿主选用技能或由用户明确调用 |
+| 设置保存 | 全局默认、各对话单独设置、仅本次临时调整 | 保存在当前对话上下文中 |
+| 附注 | 按对话保存到本机专用目录 | 根据宿主文件能力保存或提供下载 |
+
+以下安装与使用说明针对**已发布的本地 Codex 完整版**。普通 ChatGPT 网页聊天无法通过这些本机安装步骤获得相同的钩子和存储能力。
+
+旧版界面中的“回答设置”指同一个插件；内部标识仍为 `response-tuner`。
 
 ## 减少套话
 
@@ -47,8 +82,8 @@ A local Codex plugin with independent controls for boilerplate reduction and ans
 - “这次只给要点，详细程度临时设为 0。”
 - “补充说明改放在回答末尾。”
 - “让我看看这个任务的补充说明。”
-- “这个对话关闭回答设置。”
-- “这个对话重新开启回答设置。”
+- “这个对话关闭回答调节器。”
+- “这个对话重新开启回答调节器。”
 
 关闭开关按当前聊天 ID 保存。关闭后继续聊天、恢复旧聊天或压缩上下文，都保持关闭；新对话仍默认开启。“这次先不用”只影响当前一轮，不关闭整个对话。关闭不改全局档位，也不删除已有补充说明。
 
