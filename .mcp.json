@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "response-tuner": {
+      "command": "python",
+      "args": [
+        "-X",
+        "utf8",
+        "launch_server.py"
+      ],
+      "cwd": "."
+    }
+  }
+}

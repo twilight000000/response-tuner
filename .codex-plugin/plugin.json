@@ -1,0 +1,44 @@
+{
+  "name": "response-tuner",
+  "version": "0.3.2",
+  "description": "分别设置套话减少多少、回答多详细，并把补充说明保存到单独文档。",
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "hooks": "./hooks/hooks.json",
+  "interface": {
+    "displayName": "回答设置",
+    "shortDescription": "少说套话，回答长短和深浅自己定",
+    "longDescription": "“减少套话”和“详细程度”分别设置，都是 0–4 档。每个对话可单独保存自己的档位，也可恢复跟随全局默认。完成钩子信任后自动应用；支持单个对话关闭和仅本次临时调整。补充说明按对话单独保存。",
+    "category": "Productivity",
+    "capabilities": [
+      "Instructions",
+      "Lifecycle hooks"
+    ],
+    "defaultPrompt": [
+      "查看当前对话的回答设置。",
+      "把减少套话设为4，详细程度设为3。",
+      "这次回答简短一点，详细程度临时设为1。"
+    ],
+    "logo": "./assets/icon.svg",
+    "composerIcon": "./assets/icon.svg",
+    "developerName": "twilight000000",
+    "websiteURL": "https://github.com/twilight000000/response-tuner",
+    "supportURL": "https://github.com/twilight000000/response-tuner/issues",
+    "privacyPolicyURL": "https://github.com/twilight000000/response-tuner/blob/main/PRIVACY.md",
+    "termsOfServiceURL": "https://github.com/twilight000000/response-tuner/blob/main/LICENSE"
+  },
+  "onboardingSkill": "./skills/response-tuner/SKILL.md",
+  "keywords": [
+    "回答设置",
+    "减少套话",
+    "详细程度",
+    "补充说明"
+  ],
+  "author": {
+    "name": "twilight000000",
+    "url": "https://github.com/twilight000000"
+  },
+  "homepage": "https://github.com/twilight000000/response-tuner",
+  "repository": "https://github.com/twilight000000/response-tuner",
+  "license": "MIT"
+}

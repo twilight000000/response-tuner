@@ -1,0 +1,21 @@
+{
+  "name": "response-tuner",
+  "interface": {
+    "displayName": "回答设置 · Response Tuner"
+  },
+  "plugins": [
+    {
+      "name": "response-tuner",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/twilight000000/response-tuner.git",
+        "ref": "main"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

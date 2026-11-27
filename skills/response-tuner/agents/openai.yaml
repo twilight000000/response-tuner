@@ -1,0 +1,6 @@
+interface:
+  display_name: "回答设置"
+  short_description: "少说套话，回答长短和深浅自己定"
+  default_prompt: "查看当前对话的回答设置。"
+policy:
+  allow_implicit_invocation: true

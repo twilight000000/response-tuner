@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+runtime/
+.env
+.env.*
+*.sqlite3
+*.sqlite3-*
+notes/
+response-tuner.json
+*.log
+dist/
