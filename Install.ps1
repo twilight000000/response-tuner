@@ -12,6 +12,8 @@ $utf8 = New-Object System.Text.UTF8Encoding($false)
 if (-not $RuntimeOnly -and -not (Get-Command codex -ErrorAction SilentlyContinue)) {
     throw 'Codex CLI was not found. Use -RuntimeOnly to prepare an existing desktop installation.'
 }
+& $Python -c 'import sys; assert sys.version_info >= (3, 11), "Python 3.11 or newer is required"'
+if ($LASTEXITCODE -ne 0) { throw 'Python check failed.' }
 if (-not $DataDirectory) {
     if ($env:RESPONSE_TUNER_DATA_DIR) {
         $DataDirectory = $env:RESPONSE_TUNER_DATA_DIR
@@ -20,7 +22,9 @@ if (-not $DataDirectory) {
         $DataDirectory = $saved.data_directory
         if (-not $DataDirectory) { throw 'Saved response-tuner.json has no data_directory.' }
     } else {
-        $DataDirectory = Join-Path $codexRoot 'data\response-tuner'
+        $selected = & $Python (Join-Path $pluginRoot 'install_location.py')
+        if ($LASTEXITCODE -ne 0) { throw 'Automatic data directory selection failed. No installation settings were changed.' }
+        $DataDirectory = $selected | ConvertFrom-Json
     }
 }
 $dataRoot = [IO.Path]::GetFullPath($DataDirectory)
@@ -33,8 +37,6 @@ if (Test-Path -LiteralPath $configFile) {
         throw 'Existing data was found in a different directory. This installer does not migrate or discard data; keep the existing directory or migrate it explicitly.'
     }
 }
-& $Python -c 'import sys; assert sys.version_info >= (3, 11), "Python 3.11 or newer is required"'
-if ($LASTEXITCODE -ne 0) { throw 'Python check failed.' }
 $runtime = Join-Path $dataRoot 'runtime'
 $runtimePython = Join-Path $runtime 'Scripts\python.exe'
 if (-not (Test-Path -LiteralPath $runtimePython)) {

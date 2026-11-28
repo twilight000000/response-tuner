@@ -6,7 +6,7 @@ Response Tuner gives you two independent controls for AI responses: how much rep
 
 The local Codex edition saves preferences for each conversation, supports global defaults and one-answer overrides, and can keep useful extra explanations in a separate notes file. Conditions that affect a decision or action stay in the main answer.
 
-**Available now:** local Codex plugin v0.3.2, MIT licensed. The Windows installation flow is documented and has been tested. Automatic loading requires installation and trust for the plugin's two hooks. A separate skills edition for the public plugin directory is in preparation and has not been published.
+**Available now:** local Codex plugin v0.3.3, MIT licensed. New Windows installations automatically choose the last writable fixed drive by drive letter; existing installations keep their saved location. Automatic loading requires installation and trust for the plugin's two hooks. A separate skills edition for the public plugin directory is in preparation and has not been published.
 
 ## 两件事分别调
 
@@ -32,7 +32,7 @@ Response Tuner 把这些偏好分成两个独立的 0–4 档选项：**减少�
 
 | | 本地 Codex 完整版 | 商店技能版 |
 | --- | --- | --- |
-| 当前状态 | 已公开发布 v0.3.2 | 准备中，尚未上架 |
+| 当前状态 | 已公开发布 v0.3.3 | 准备中，尚未上架 |
 | 自动应用 | 安装并信任钩子后自动加载设置 | 由宿主选用技能或由用户明确调用 |
 | 设置保存 | 全局默认、各对话单独设置、仅本次临时调整 | 保存在当前对话上下文中 |
 | 附注 | 按对话保存到本机专用目录 | 根据宿主文件能力保存或提供下载 |
@@ -107,7 +107,9 @@ Response Tuner 把这些偏好分成两个独立的 0–4 档选项：**减少�
 
 ## 安装（Windows / Codex）
 
-需要 **Python 3.11+**、Git 和支持插件/钩子的 Codex CLI。请确认 `python --version` 和 `codex plugin --help` 可运行。
+需要 **Python 3.11+**、Git 和支持插件/钩子的 Codex CLI。请确认 `python --version`、`git --version` 和 `codex plugin --help` 可运行。
+
+在准备保存源码的文件夹中打开 PowerShell，依次执行：
 
 ```powershell
 git clone https://github.com/twilight000000/response-tuner.git
@@ -115,15 +117,17 @@ cd response-tuner
 powershell -NoProfile -File .\Install.ps1
 ```
 
-如需把数据放到其他盘，首次安装时明确指定：
+**新用户不用手动填写盘符。** 首次安装会按盘符倒序，选择最后一个可写的固定盘，将设置、附注和 Python 运行环境放在该盘的 `ResponseTuner` 文件夹。例如有 C、D、F 三个固定盘时，先尝试 `F:\ResponseTuner`；如果无法创建或写入，再尝试 D、C。移动盘、网络盘和光驱不参与选择。只有 C 盘且可写时会选 C；没有可写固定盘时会报错，不保存新的安装配置。
+
+安装完成后会显示实际数据目录，附注位于 `<数据目录>\notes\<对话ID>\补充说明.md`。需要自行指定位置时，在首次安装命令中加上 `-DataDirectory`：
 
 ```powershell
 powershell -NoProfile -File .\Install.ps1 -DataDirectory "D:\ResponseTuner"
 ```
 
-安装器创建独立 Python 环境、安装固定版本 MCP SDK，并添加 GitHub 插件源。默认数据目录为 `<CODEX_HOME>/data/response-tuner`；未设置 `CODEX_HOME` 时使用用户目录下 `.codex/data/response-tuner`。
+安装器创建独立 Python 环境、安装固定版本 MCP SDK，并添加 GitHub 插件源。自动选盘只在首次安装、没有手动指定目录、没有环境变量覆盖且没有保存位置时使用；它不会把已有安装自动搬到新硬盘上。
 
-安装选择保存在 `<CODEX_HOME>/response-tuner.json`。机器专属路径不会写入插件源码、发布包或缓存。重复运行会复用已有选择；已有数据库时不自动迁移或切换到其他位置。
+安装选择保存在 `<CODEX_HOME>/response-tuner.json`；未设置 `CODEX_HOME` 时，这份小配置文件保存在用户目录的 `.codex` 下。机器专属路径不会写入插件源码、发布包或缓存。重复运行复用已有选择。没有安装配置但旧默认位置已有数据库时，会继续使用原目录；发现多个旧数据库时要求明确选择。已有数据库时不自动迁移或切换到其他位置。
 
 显式设置的 `RESPONSE_TUNER_DATA_DIR` 环境变量具有更高优先级。安装器发现它与所选目录冲突时会停止，不会静默写到另一个目录。
 

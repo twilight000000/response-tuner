@@ -11,7 +11,7 @@ from mcp import types
 from core import CHAT_KEYS, SETTING_SCHEMA, Store, default_data_dir
 
 store = Store(default_data_dir())
-server = Server("response-tuner", version="0.3.2", instructions="回答设置默认在每个对话应用，使用钩子的真实 chat_id。本对话档位用 update_chat_settings，恢复跟随全局用 reset_chat_settings；明确要求修改全局默认才用 update_settings。开关使用 set_chat_enabled，调整或恢复档位不改变开关。优先级为本次临时、本对话、全局默认。")
+server = Server("response-tuner", version="0.3.3", instructions="回答设置默认在每个对话应用，使用钩子的真实 chat_id。本对话档位用 update_chat_settings，恢复跟随全局用 reset_chat_settings；明确要求修改全局默认才用 update_settings。开关使用 set_chat_enabled，调整或恢复档位不改变开关。优先级为本次临时、本对话、全局默认。")
 READ = types.ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False)
 WRITE = types.ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=False, idempotentHint=True)
 
