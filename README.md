@@ -6,7 +6,7 @@ Response Tuner gives you two independent controls for AI responses: how much rep
 
 The local Codex edition saves preferences for each conversation, supports global defaults and one-answer overrides, and can keep useful extra explanations in a separate notes file. Conditions that affect a decision or action stay in the main answer.
 
-**Available now:** local Codex plugin v0.3.3, MIT licensed. New Windows installations automatically choose the last writable fixed drive by drive letter; existing installations keep their saved location. Automatic loading requires installation and trust for the plugin's two hooks. A separate skills edition for the public plugin directory is in preparation and has not been published.
+**Available now:** local Codex plugin v0.4.0, MIT licensed. New Windows installations automatically choose the last writable fixed drive by drive letter; existing installations keep their saved location. Automatic loading requires installation and trust for the plugin's two hooks. A separate skills edition for the public plugin directory is in preparation and has not been published.
 
 ## 两件事分别调
 
@@ -32,7 +32,7 @@ Response Tuner 把这些偏好分成两个独立的 0–4 档选项：**减少�
 
 | | 本地 Codex 完整版 | 商店技能版 |
 | --- | --- | --- |
-| 当前状态 | 已公开发布 v0.3.3 | 准备中，尚未上架 |
+| 当前状态 | 已公开发布 v0.4.0 | 准备中，尚未上架 |
 | 自动应用 | 安装并信任钩子后自动加载设置 | 由宿主选用技能或由用户明确调用 |
 | 设置保存 | 全局默认、各对话单独设置、仅本次临时调整 | 保存在当前对话上下文中 |
 | 附注 | 按对话保存到本机专用目录 | 根据宿主文件能力保存或提供下载 |
@@ -107,6 +107,20 @@ Response Tuner 把这些偏好分成两个独立的 0–4 档选项：**减少�
 
 ## 安装（Windows / Codex）
 
+### 双击安装（推荐）
+
+只需先安装支持插件的 **Windows x64 版 Codex 桌面应用**，无需另外安装 Python、Git 或 Codex CLI。
+
+1. 打开 [v0.4.0 下载页](https://github.com/twilight000000/response-tuner/releases/tag/v0.4.0)，在 Assets 中下载 **ResponseTuner-Setup.exe**。
+2. 双击 EXE，点击“开始安装”。安装包自带 Python 和全部插件依赖，通过 Codex 桌面应用自带的命令程序注册本地插件源；安装过程无需下载依赖。
+3. 安装结束后重启 Codex，在 **设置 → Hooks** 中审阅并信任 `SessionStart` 和 `UserPromptSubmit` 两个钩子。
+
+新用户自动选择盘符最后、可写的固定盘。例如 C、D、F 三个盘会先选 `F:\ResponseTuner`。设置和附注保存在该目录；独立运行环境和插件文件在其中的 `application` 子目录。已有安装沿用保存的位置，重复安装保留数据库和附注。无需管理员权限，不修改系统 PATH，也不安装系统 Python 或 Git。
+
+这是本地安装包，普通 ChatGPT 网页版不能直接使用。EXE 尚未做发布者代码签名，Windows 可能显示发布者提示；下载页同时提供 SHA256 校验值。更新时重新运行新版 EXE。`Source code` 压缩包供源码使用，不是双击安装包。
+
+### 源码安装（技术用户）
+
 需要 **Python 3.11+**、Git 和支持插件/钩子的 Codex CLI。请确认 `python --version`、`git --version` 和 `codex plugin --help` 可运行。
 
 在准备保存源码的文件夹中打开 PowerShell，依次执行：
@@ -127,7 +141,7 @@ powershell -NoProfile -File .\Install.ps1 -DataDirectory "D:\ResponseTuner"
 
 安装器创建独立 Python 环境、安装固定版本 MCP SDK，并添加 GitHub 插件源。自动选盘只在首次安装、没有手动指定目录、没有环境变量覆盖且没有保存位置时使用；它不会把已有安装自动搬到新硬盘上。
 
-安装选择保存在 `<CODEX_HOME>/response-tuner.json`；未设置 `CODEX_HOME` 时，这份小配置文件保存在用户目录的 `.codex` 下。机器专属路径不会写入插件源码、发布包或缓存。重复运行复用已有选择。没有安装配置但旧默认位置已有数据库时，会继续使用原目录；发现多个旧数据库时要求明确选择。已有数据库时不自动迁移或切换到其他位置。
+安装选择保存在 `<CODEX_HOME>/response-tuner.json`；未设置 `CODEX_HOME` 时，这份小配置文件保存在用户目录的 `.codex` 下。分发源码和安装包不含机器专属路径；EXE 安装时在本机生成运行环境绝对路径配置，供 MCP 与钩子共同使用。重复运行复用已有选择。没有安装配置但旧默认位置已有数据库时，会继续使用原目录；发现多个旧数据库时要求明确选择。已有数据库时不自动迁移或切换到其他位置。
 
 显式设置的 `RESPONSE_TUNER_DATA_DIR` 环境变量具有更高优先级。安装器发现它与所选目录冲突时会停止，不会静默写到另一个目录。
 
@@ -174,6 +188,8 @@ python -m unittest discover -s tests -p "test_*.py"
 python tests/smoke_mcp.py
 ```
 
+EXE 验证包括独立 Codex 配置、仅系统 PATH（找不到 Python/Git）、桌面应用自带 CLI 的真实注册、缓存插件的 8 个 MCP 工具、钩子和重复安装保留数据。此验证在现有 Windows 电脑中隔离进行，不等同于另一台全新系统虚拟机实测。
+
 MCP 冒烟测试需要使用已安装 `requirements.txt` 依赖的 Python。协议与存储测试通过不代表所有模型都达到同样的表达效果。
 
 ## 设计依据
@@ -182,7 +198,7 @@ MCP 冒烟测试需要使用已安装 `requirements.txt` 依赖的 Python。协�
 - [Codex Hooks](https://learn.chatgpt.com/docs/hooks)：插件钩子、信任、启动及消息提交事件。
 - [defensive-writing-governance](https://github.com/Sun-Lebs-For-DeepOM/defensive-writing-governance)：参考其正文与补充说明分开保存的思路，本插件独立实现了双档位和本地存储。
 
-本地服务器不发起外部网络请求；宿主为了生成回答，会将工具交互作为当前模型上下文处理。依赖安装需要访问 Python 包源。
+本地服务器不发起外部网络请求；宿主为了生成回答，会将工具交互作为当前模型上下文处理。源码安装依赖需要访问 Python 包源；EXE 已包含依赖。
 
 ## 开源与反馈
 
