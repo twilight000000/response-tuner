@@ -12,6 +12,12 @@ import tempfile
 
 DEFAULTS = {"defense_reduction": 3, "detail_level": 3, "notes_destination": "独立文档"}
 CHAT_KEYS = ("defense_reduction", "detail_level")
+VERSION = "0.7.0"
+PRESETS = {
+    "快速看": {"defense_reduction": 3, "detail_level": 0},
+    "讲明白": {"defense_reduction": 3, "detail_level": 2},
+    "深入讲": {"defense_reduction": 3, "detail_level": 4},
+}
 REDUCTION = [
     ("保持原样", "不额外约束套话和非关键提醒，也不主动添加客套。"),
     ("不重复提醒", "删掉重复开场、复述问题和重复总结；同一提醒只说一次。"),
@@ -63,7 +69,7 @@ def validate_patch(patch: dict) -> dict:
 def policy(values: dict) -> str:
     r, d = values["defense_reduction"], values["detail_level"]
     route = (
-        "非关键补充按需用 save_note 保存；仅成功后提供首次文件链接，不重复播报或粘回正文。附注不收录空泛套话。"
+        "正文按详细程度讲清楚，附注只放有用的非关键延伸。save_note 成功且 changed=true 后，文末合并一行提示主题及实际文件链接；未变不提示，失败不冒充保存。"
         if values["notes_destination"] == "独立文档" else
         "非关键补充按需放文末；附注不收录空泛套话，无补充则不加附注。"
     )
@@ -196,13 +202,19 @@ class Store:
             raise ValueError("本对话只能单独设置减少套话和详细程度。")
         return patch
 
-    def update_chat_preferences(self, chat_id: str, patch: dict) -> dict:
+    def update_chat_preferences(self, chat_id: str, patch: dict | None = None, *, preset: str | None = None) -> dict:
         self._identifier(chat_id)
-        self._validate_chat_patch(patch)
+        if preset is not None and (not isinstance(preset, str) or preset not in PRESETS):
+            raise ValueError("请选择快速看、讲明白或深入讲。")
+        changes = PRESETS[preset].copy() if preset is not None else {}
+        if patch is not None:
+            changes.update(self._validate_chat_patch(patch))
+        if not changes:
+            raise ValueError("请提供快捷模式或至少一个档位。")
         with closing(self._connect()) as db:
             db.execute("BEGIN IMMEDIATE")
             try:
-                for key, value in patch.items():
+                for key, value in changes.items():
                     db.execute("INSERT OR REPLACE INTO chat_preferences VALUES (?,?,?)", (chat_id, key, json.dumps(value)))
                 db.commit()
             except Exception:
@@ -210,14 +222,19 @@ class Store:
                 raise
         return self.get_policy(chat_id=chat_id)
 
-    def reset_chat_preferences(self, chat_id: str) -> dict:
+    def reset_chat_preferences(self, chat_id: str, key: str | None = None) -> dict:
         self._identifier(chat_id)
+        if key is not None and key not in CHAT_KEYS:
+            raise ValueError("可恢复的设置为减少套话或详细程度。")
         if self.get_chat_preferences(chat_id):
             with closing(self._connect()) as db:
-                db.execute("DELETE FROM chat_preferences WHERE chat_id=?", (chat_id,))
+                if key is None:
+                    db.execute("DELETE FROM chat_preferences WHERE chat_id=?", (chat_id,))
+                else:
+                    db.execute("DELETE FROM chat_preferences WHERE chat_id=? AND key=?", (chat_id, key))
         return self.get_policy(chat_id=chat_id)
 
-    def get_policy(self, overrides: dict | None = None, chat_id: str | None = None) -> dict:
+    def get_policy(self, overrides: dict | None = None, chat_id: str | None = None, *, include_card: bool = False) -> dict:
         enabled = self.chat_enabled(chat_id) if chat_id is not None else True
         global_values = self.get_preferences()
         chat_values = self.get_chat_preferences(chat_id) if chat_id is not None else {}
@@ -226,7 +243,17 @@ class Store:
         if overrides:
             values.update(validate_patch(overrides))
             sources.update({key: "temporary" for key in overrides})
-        return {"values": values, "global_values": global_values, "chat_overrides": chat_values, "sources": sources, "temporary": bool(overrides), "policy": policy(values) if enabled else "", "chat_id": chat_id, "enabled": enabled}
+        result = {"values": values, "global_values": global_values, "chat_overrides": chat_values, "sources": sources, "temporary": bool(overrides), "policy": policy(values) if enabled else "", "chat_id": chat_id, "enabled": enabled}
+        if include_card:
+            path = self.note_path(chat_id)
+            exists = path.is_file()
+            result["card"] = {
+                "mcp_version": VERSION,
+                "turn_hook_status": "unverified",
+                "notes_file_exists": exists,
+                "notes_file_path": str(path) if exists else None,
+            }
+        return result
 
     @staticmethod
     def _identifier(value: str) -> str:
@@ -288,7 +315,13 @@ class Store:
                 temp_path = None
                 status = "saved"
             db.commit()
-            return {"status": status, "written": True, "first_created": not existed, "path": str(target), "note_count": len(rows)}
+            actual_key = duplicate[0] if duplicate and existing is None and skip else note_key
+            actual = next(row for row in rows if row[0] == actual_key)
+            change = ("unchanged" if status == "unchanged" else
+                      "restored" if skip else "updated" if existing else "added")
+            return {"status": status, "written": True, "changed": status == "saved", "change": change,
+                    "first_created": not existed, "path": str(target), "note_count": len(rows),
+                    "note_key": actual[0], "title": actual[1]}
         except Exception:
             db.rollback()
             raise
@@ -297,7 +330,61 @@ class Store:
             if temp_path and temp_path.exists():
                 temp_path.unlink()
 
-    def read_notes(self, task_id: str) -> dict:
+    def _note_index(self, task_id: str) -> tuple[dict, list]:
+        """Read only; indexed topics are usable only while they match the disk file."""
+        target = self.note_path(task_id)
+        rows = []
+        if self.db.exists():
+            self._contained(self.db)
+            with closing(sqlite3.connect(self.db.as_uri() + "?mode=ro", uri=True, timeout=10)) as db:
+                rows = db.execute("SELECT note_key,title,content FROM notes WHERE task_id=? ORDER BY note_key", (task_id,)).fetchall()
+        exists = target.exists()
+        result = {"task_id": task_id, "exists": exists, "path": str(target), "note_count": len(rows)}
+        if not exists:
+            result.update(status="missing" if rows else "empty", message=(
+                "有附注记录，但文件不存在；未自动重建。" if rows else "本对话还没有附注。"))
+        elif target.read_text(encoding="utf-8") != self.render(task_id, rows):
+            result.update(status="modified", message="文件与目录记录不一致，可能已被手动修改。原文件已保留；无法可靠地按主题读取，可用 read_notes 读取实际全文。")
+        else:
+            result["status"] = "ready"
+        return result, rows
+
+    def list_notes(self, task_id: str, offset: int = 0, limit: int = 30) -> dict:
+        if type(offset) is not int or offset < 0 or type(limit) is not int or not 1 <= limit <= 100:
+            raise ValueError("目录起点必须为非负整数，每页条数必须为 1 至 100 的整数。")
+        result, rows = self._note_index(task_id)
+        result["topics"] = []
+        result["next_offset"] = None
+        if result["status"] == "ready":
+            result["topics"] = [{"number": i + 1, "note_key": key, "title": title}
+                                for i, (key, title, _) in enumerate(rows[offset:offset + limit], offset)]
+            if offset + limit < len(rows):
+                result["next_offset"] = offset + limit
+        return result
+
+    def read_notes(self, task_id: str, note_key: str | None = None, title: str | None = None) -> dict:
+        # A title lookup always checks current duplicates, never a cached title-to-key guess.
+        if note_key is not None and title is not None:
+            raise ValueError("请按主题标识或标题选择一种方式，不要同时传两项。")
+        if title is not None and (not isinstance(title, str) or not title.strip() or len(title) > 120 or "\n" in title or "\r" in title):
+            raise ValueError("查询标题必须是 1 至 120 字的单行文本。")
+        if note_key is not None or title is not None:
+            if note_key is not None:
+                self._identifier(note_key)
+            result, rows = self._note_index(task_id)
+            if result["status"] == "ready":
+                matches = [(i, row) for i, row in enumerate(rows) if
+                           (row[0] == note_key if note_key is not None else row[1] == title.strip())]
+                if not matches:
+                    result.update(status="not_found", message="本对话没有这个主题，请查看目录后选择。")
+                elif len(matches) > 1:
+                    result.update(status="ambiguous", message="有多个同名主题，请先选择编号或主题标识；未读取任何主题正文。",
+                                  topics=[{"number": i + 1, "note_key": row[0], "title": row[1]} for i, row in matches])
+                else:
+                    row = matches[0][1]
+                    result.update(note_key=row[0], title=row[1], content=row[2])
+            return result
+        # Omitting selectors retains the original full-file API, including hand edits.
         target = self.note_path(task_id)
         if not target.exists():
             return {"exists": False, "task_id": task_id}

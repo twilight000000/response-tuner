@@ -3,7 +3,7 @@
 Build on Windows x64 using Python 3.12 and the Windows .NET Framework C# compiler:
 
 ```powershell
-python installer/build.py F:/build/response-tuner-0.5.0
+python installer/build.py F:/build/response-tuner-0.7.0
 ```
 
 The output directory must be new. The builder downloads the official Python 3.12.10 embeddable distribution, verifies its pinned SHA256, installs the versions in `requirements-windows.lock`, preserves bundled license files, and embeds the payload in `ResponseTuner-Setup.exe`. End users need neither this build toolchain nor Python, Git or a separate CLI installation. The EXE is unsigned; `SHA256SUMS.txt` records the final artifact hash.

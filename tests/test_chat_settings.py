@@ -70,6 +70,73 @@ class ChatSettingsTests(unittest.TestCase):
         self.store.set_chat_enabled("a", True)
         self.assertEqual(self.store.get_policy(chat_id="a")["values"]["detail_level"], 4)
 
+    def test_presets_expand_to_editable_chat_values_without_touching_other_chats(self):
+        self.store.update_chat_preferences("b", {"detail_level": 1})
+        self.store.set_chat_enabled("a", False)
+        for name, detail in [("快速看", 0), ("讲明白", 2), ("深入讲", 4)]:
+            with self.subTest(name=name):
+                result = self.store.update_chat_preferences("a", preset=name)
+                self.assertEqual(result["chat_overrides"], {"defense_reduction": 3, "detail_level": detail})
+                self.assertFalse(result["enabled"])
+        result = self.store.update_chat_preferences("a", {"defense_reduction": 1}, preset="讲明白")
+        self.assertEqual(result["chat_overrides"], {"defense_reduction": 1, "detail_level": 2})
+        result = self.store.update_chat_preferences("a", {"detail_level": 0})
+        self.assertEqual(result["chat_overrides"], {"defense_reduction": 1, "detail_level": 0})
+        self.assertEqual(self.store.get_chat_preferences("b"), {"detail_level": 1})
+        self.assertEqual(self.store.get_preferences(), DEFAULTS)
+
+    def test_single_reset_follows_future_defaults_and_retains_notes_and_switch(self):
+        self.store.update_chat_preferences("a", preset="快速看")
+        self.store.update_chat_preferences("b", preset="深入讲")
+        self.store.set_chat_enabled("a", False)
+        path = Path(self.store.save_note("a", "note", "说明", "保存的说明")["path"])
+        before = path.read_bytes()
+        result = self.store.reset_chat_preferences("a", "detail_level")
+        self.assertEqual(result["chat_overrides"], {"defense_reduction": 3})
+        self.assertEqual(result["sources"]["detail_level"], "global")
+        self.assertFalse(result["enabled"])
+        self.store.update_preferences({"detail_level": 1, "defense_reduction": 2})
+        self.assertEqual(self.store.get_policy(chat_id="a")["values"]["detail_level"], 1)
+        self.assertEqual(self.store.get_policy(chat_id="b")["values"]["detail_level"], 4)
+        result = self.store.reset_chat_preferences("a", "defense_reduction")
+        self.assertEqual(result["values"]["defense_reduction"], 2)
+        self.assertEqual(result["chat_overrides"], {})
+        self.assertEqual(path.read_bytes(), before)
+
+    def test_invalid_shortcuts_do_not_partially_apply(self):
+        self.store.update_chat_preferences("a", {"detail_level": 1})
+        before = self.store.db.read_bytes()
+        for preset, patch in [("无此模式", {"detail_level": 3}), (["快速看"], None),
+                              ("快速看", {"detail_level": 9}), ("深入讲", {"notes_destination": "文末附注"}),
+                              ("讲明白", {}), (None, None)]:
+            with self.subTest(preset=preset, patch=patch), self.assertRaises(ValueError):
+                self.store.update_chat_preferences("a", patch, preset=preset)
+        with self.assertRaises(ValueError):
+            self.store.reset_chat_preferences("a", "notes_destination")
+        self.assertEqual(self.store.db.read_bytes(), before)
+
+    def test_settings_card_is_opt_in_read_only_and_does_not_guess_hook_state(self):
+        result = self.store.get_policy(chat_id="a", include_card=True)
+        self.assertFalse(result["card"]["notes_file_exists"])
+        self.assertIsNone(result["card"]["notes_file_path"])
+        self.assertEqual(result["card"]["turn_hook_status"], "unverified")
+        self.assertFalse(self.root.exists())
+        self.assertNotIn("card", self.store.get_policy(chat_id="a"))
+        self.store.update_chat_preferences("a", {"detail_level": 4})
+        self.store.set_chat_enabled("a", False)
+        note = self.store.save_note("a", "note", "说明", "只应出现在附注中")
+        path = Path(note["path"])
+        before = self.store.db.read_bytes(), path.read_bytes()
+        result = self.store.get_policy(chat_id="a", include_card=True)
+        self.assertFalse(result["enabled"])
+        self.assertEqual(result["sources"]["defense_reduction"], "global")
+        self.assertEqual(result["sources"]["detail_level"], "chat")
+        self.assertEqual(result["card"]["notes_file_path"], str(path))
+        self.assertTrue(result["card"]["notes_file_exists"])
+        self.assertNotIn("只应出现在附注中", json.dumps(result, ensure_ascii=False))
+        self.assertFalse(self.store.get_policy(chat_id="b", include_card=True)["card"]["notes_file_exists"])
+        self.assertEqual((self.store.db.read_bytes(), path.read_bytes()), before)
+
     def test_invalid_settings_do_not_mutate_or_create_state(self):
         for chat_id, patch in (("../bad", {"detail_level": 2}), ("", {"detail_level": 2}), ("a", {}), ("a", {"detail_level": True}), ("a", {"detail_level": 5}), ("a", {"defense_reduction": -1}), ("a", {"notes_destination": "独立文档"})):
             with self.subTest(chat_id=chat_id, patch=patch), self.assertRaises(ValueError):

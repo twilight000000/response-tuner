@@ -21,10 +21,24 @@ async def check():
                 initialized = await session.initialize()
                 assert initialized.capabilities.experimental["openai/settings"]["readTool"] == "read_settings"
                 listed = await session.list_tools()
-                assert {t.name for t in listed.tools} == {"read_settings", "update_settings", "get_policy", "update_chat_settings", "reset_chat_settings", "set_chat_enabled", "save_note", "read_notes"}
+                assert {t.name for t in listed.tools} == {"read_settings", "update_settings", "get_policy", "update_chat_settings", "reset_chat_settings", "set_chat_enabled", "save_note", "read_notes", "list_notes"}
                 initial = await session.call_tool("read_settings", {})
                 assert initial.structuredContent["values"]["detail_level"] == 3
+                card = await session.call_tool("get_policy", {"chat_id": "smoke_a", "include_card": True})
+                assert card.structuredContent["card"]["mcp_version"] == initialized.serverInfo.version
+                assert card.structuredContent["card"]["turn_hook_status"] == "unverified"
+                assert not card.structuredContent["card"]["notes_file_exists"]
                 assert not Path(root, "state.sqlite3").exists()
+                for invalid in ({"chat_id": "smoke_a"}, {"chat_id": "smoke_a", "preset": "未知"}):
+                    assert (await session.call_tool("update_chat_settings", invalid)).isError
+                assert not Path(root, "state.sqlite3").exists()
+                named_preset = await session.call_tool("update_chat_settings", {"chat_id": "smoke_a", "preset": "快速看"})
+                assert named_preset.structuredContent["chat_overrides"] == {"defense_reduction": 3, "detail_level": 0}
+                tuned = await session.call_tool("update_chat_settings", {"chat_id": "smoke_a", "preset": "深入讲", "set": {"defense_reduction": 1}})
+                assert tuned.structuredContent["chat_overrides"] == {"defense_reduction": 1, "detail_level": 4}
+                assert (await session.call_tool("reset_chat_settings", {"chat_id": "smoke_a", "key": "typo"})).isError
+                single_reset = await session.call_tool("reset_chat_settings", {"chat_id": "smoke_a", "key": "detail_level"})
+                assert single_reset.structuredContent["chat_overrides"] == {"defense_reduction": 1}
                 changed = await session.call_tool("update_settings", {"set": {"defense_reduction": 4}})
                 assert changed.structuredContent["values"]["detail_level"] == 3
                 policy = await session.call_tool("get_policy", {"chat_id": "smoke_a", "overrides": {"detail_level": 4}})
@@ -54,7 +68,16 @@ async def check():
                 assert note.structuredContent["written"]
                 read_back = await session.call_tool("read_notes", {"task_id": "smoke"})
                 assert "测试附注" in read_back.structuredContent["content"]
-        print("PASS: initialize, native settings capability, 8 tools, independent global/chat settings, reset/isolation, per-chat disable/reenable, temporary override, invalid input, note write/read")
+                directory = await session.call_tool("list_notes", {"task_id": "smoke"})
+                topic = directory.structuredContent["topics"][0]
+                assert topic["note_key"] == "scope" and "content" not in topic
+                single = await session.call_tool("read_notes", {"task_id": "smoke", "note_key": topic["note_key"]})
+                assert single.structuredContent["content"] == "这是一条测试附注。"
+                named = await session.call_tool("read_notes", {"task_id": "smoke", "title": "非关键补充"})
+                assert named.structuredContent["content"] == single.structuredContent["content"]
+                repeated = await session.call_tool("save_note", {"task_id": "smoke", "note_key": "scope", "title": "非关键补充", "content": "这是一条测试附注。"})
+                assert repeated.structuredContent["changed"] is False
+        print("PASS: initialize, 9 tools, settings card, shortcuts and fine tuning, single/all reset, independent global/chat settings, switch isolation, temporary overrides, invalid input, note write/directory/topic/full/unchanged")
 
 
 if __name__ == "__main__":
