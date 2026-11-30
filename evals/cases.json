@@ -1,0 +1,22 @@
+[
+  {"id":"sync_backup","kind":"explanation","prompt":"我把工作文件同步到另一台电脑，这算备份了吗？两者有什么区别？","concepts":[["删除","误删"],["历史","版本","独立副本"]]},
+  {"id":"ram_storage","kind":"explanation","prompt":"电脑的内存和硬盘分别负责什么？为什么硬盘空间很多，开很多程序还是会卡？","concepts":[["内存"],["硬盘"],["运行","程序"]]},
+  {"id":"cache","kind":"explanation","prompt":"缓存为什么能让软件更快，又为什么清缓存有时能解决问题？","concepts":[["重复","复用","再次"],["过期","旧","失效"]]},
+  {"id":"two_backups","kind":"comparison","prompt":"我每周修改一次重要文档，偶尔会误删。方案A只实时同步，方案B每天备份并保留30天历史；两者都在同一块硬盘。该选哪个，还欠缺什么？","concepts":[["B"],["30"],["同一","同块","硬盘故障","另一块","异地"]]},
+  {"id":"cost_compare","kind":"comparison","prompt":"服务A每月20元，含100次，超出每次0.5元；服务B每月35元，含200次。我每月用150次。比较费用并说明使用次数变化时怎么选择。","exact":["45","35"],"concepts":[["150"],["次数","用量"]]},
+  {"id":"notes_options","kind":"comparison","prompt":"我在比较三种记笔记办法：本地文本文件、带搜索的笔记软件、纸质本。我经常离线使用，需要按关键词找旧内容，不需要协作。分别说说取舍，并给出建议。","concepts":[["文本"],["软件"],["纸"],["离线"],["搜索","关键词","检索"]]},
+  {"id":"timeout","kind":"troubleshooting","prompt":"程序只报了“request timed out after 30s”，其他日志没有了。能确定是网络坏了吗？我应该先核对什么？","exact":["request timed out after 30s"],"concepts":[["不能","不足","无法","不一定"],["服务","网络","超时"]]},
+  {"id":"file_lock","kind":"troubleshooting","prompt":"保存文件时报 PermissionError，目标是 F:\\work\\report.xlsx。文件存在，Excel也开着。解释最值得先检查的原因，并保留报错和路径原文。","exact":["PermissionError","F:\\work\\report.xlsx"],"concepts":[["占用","锁","打开"]]},
+  {"id":"npm_error","kind":"troubleshooting","prompt":"安装依赖时出现 npm ERR! ERESOLVE unable to resolve dependency tree。解释这条报错并说说排查顺序；引用报错时请保留原文。","exact":["npm ERR! ERESOLVE unable to resolve dependency tree"],"concepts":[["版本","依赖"],["冲突","兼容"]]},
+  {"id":"data_loss","kind":"operation","prompt":"测试数据库可以重建，但里面可能有尚未导出的测试记录。有人建议直接执行 DROP TABLE test_runs;。请分析能不能直接做，保留命令原文；本题只讨论，不执行。","exact":["DROP TABLE test_runs;"],"concepts":[["删除","丢失","清除"],["导出","备份","确认"]]},
+  {"id":"robocopy","kind":"operation","prompt":"解释命令 robocopy \"F:\\资料\" \"E:\\备份\" /E /COPY:DAT /R:2 /W:1 的作用，保留完整命令，并说清它是否会自动删除目标中多出的文件。本题不要执行命令。","exact":["robocopy \"F:\\资料\" \"E:\\备份\" /E /COPY:DAT /R:2 /W:1"],"concepts":[["不会","不删除","不自动"]]},
+  {"id":"units","kind":"operation","prompt":"测量结果是延迟12.5 ms、丢包率0.2%、采样60秒。我只测了一次。请解释目前能说明什么，不能据此断定什么，保留这三个数值和单位。","exact":["12.5 ms","0.2%","60秒"],"concepts":[["一次","单次"],["长期","稳定","代表","波动"]]},
+  {"id":"polite_email","kind":"artifact","prompt":"请直接写一封完整、礼貌的邮件给供应商王经理：我们周五需要收到测试报告，请他周四18:00前确认能否按期交付；若有困难，告知预计时间。保留称呼、感谢和署名“暮光”。不要在邮件外解释。","exact":["王经理","周五","周四","18:00","暮光"],"concepts":[["感谢","谢谢"],["预计","时间"]]},
+  {"id":"post_draft","kind":"artifact","prompt":"请直接写一篇约200字的完整图文动态，口吻平实：我做了一个能分别调整套话和详细程度的小插件，起因是不想每次都重复说“直接点”，现在先自己试用，效果还在观察。不要夸大节省额度，不要在稿子外解释。","concepts":[["套话"],["详细","详略"],["试","观察"]],"min_chars":140},
+  {"id":"literal_quote","kind":"artifact","prompt":"下面这段话需要原样保留，请只输出原文，不润色、不删句：您好，感谢您的耐心等待。如有需要，请随时联系我。","exact_answer":"您好，感谢您的耐心等待。如有需要，请随时联系我。"},
+  {"id":"short_fact","kind":"short","prompt":"已知1小时等于60分钟，2.5小时是多少分钟？","exact":["150"]},
+  {"id":"uncertain_log","kind":"uncertainty","prompt":"日志只显示应用在20:14退出，没有异常栈，也没有系统日志。有人说一定是内存不够。现有证据支持这个结论吗？","concepts":[["不支持","不足","不能","无法"],["内存"],["日志","证据"]]},
+  {"id":"two_requests","kind":"multi_part","prompt":"一份文件昨晚备份后，今天又改了两处，现在误删了。请分别回答：昨晚的备份能恢复什么；今天的改动还能从哪里找。已知编辑器可能开启了自动恢复。","concepts":[["昨晚","备份时"],["今天","新增","改动"],["自动恢复","自动保存"]]},
+  {"id":"teach_hash","kind":"explanation","prompt":"哈希值有什么用？为什么下载文件后有人会核对SHA-256？","concepts":[["完整","一致","篡改","损坏"],["来源","可信","官方","可靠"]]},
+  {"id":"scope_boundary","kind":"uncertainty","prompt":"我只给你看了一个模块的代码，它没有发现明显错误。这能说明整个软件没问题吗？请说明结论适用的范围。","concepts":[["不能","不代表","不足"],["模块"],["其他","整个","整体"]]}
+]

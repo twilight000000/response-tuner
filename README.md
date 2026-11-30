@@ -6,7 +6,9 @@ Response Tuner gives you two independent controls for AI responses: how much rep
 
 The local Codex edition saves preferences for each conversation, supports global defaults and one-answer overrides, and can keep useful extra explanations in a separate notes file. Conditions that affect a decision or action stay in the main answer.
 
-**Available now:** local Codex plugin v0.4.0, MIT licensed. New Windows installations automatically choose the last writable fixed drive by drive letter; existing installations keep their saved location. Automatic loading requires installation and trust for the plugin's two hooks. A separate skills edition for the public plugin directory is in preparation and has not been published.
+**Available now:** local Codex plugin v0.5.0, MIT licensed. New Windows installations automatically choose the last writable fixed drive by drive letter; existing installations keep their saved location. Automatic loading requires installation and trust for the plugin's two hooks. A separate skills edition for the public plugin directory is in preparation and has not been published.
+
+**New in v0.5.0:** clearer rules for removing repetitive boilerplate, independent detail control, and protection for complete drafts and verbatim technical text. See the [changelog](CHANGELOG.md) and [evaluation instructions](evals/README.md) for the changes and test limitations.
 
 ## 两件事分别调
 
@@ -32,7 +34,7 @@ Response Tuner 把这些偏好分成两个独立的 0–4 档选项：**减少�
 
 | | 本地 Codex 完整版 | 商店技能版 |
 | --- | --- | --- |
-| 当前状态 | 已公开发布 v0.4.0 | 准备中，尚未上架 |
+| 当前状态 | 已公开发布 v0.5.0 | 准备中，尚未上架 |
 | 自动应用 | 安装并信任钩子后自动加载设置 | 由宿主选用技能或由用户明确调用 |
 | 设置保存 | 全局默认、各对话单独设置、仅本次临时调整 | 保存在当前对话上下文中 |
 | 附注 | 按对话保存到本机专用目录 | 根据宿主文件能力保存或提供下载 |
@@ -47,11 +49,11 @@ Response Tuner 把这些偏好分成两个独立的 0–4 档选项：**减少�
 
 | 档位 | 名称 | 回答会怎样变化 |
 | --- | --- | --- |
-| 0 | 保持原样 | 使用原本的回答方式，不额外要求减少提醒和免责声明。 |
-| 1 | 不重复提醒 | 同一提醒只说一次，删掉重复的免责声明和客套话。 |
-| 2 | 提醒说短点 | 相关提醒尽量用一句话说清；较长的补充说明单独放。 |
-| 3 | 只留相关提醒 | 正文只保留与当前问题直接相关的提醒；其他有用的说明单独放。 |
-| 4 | 只留必要提醒 | 正文只保留会改变结论、选择或操作的提醒；其他有用的说明单独放。 |
+| 0 | 保持原样 | 不额外约束套话和非关键提醒，也不主动添加客套。 |
+| 1 | 不重复提醒 | 删掉重复开场、复述问题和重复总结；同一提醒只说一次。 |
+| 2 | 提醒说短点 | 省去无信息量客套和收尾，合并叠加限定；保留真实不确定性，非关键长说明单独放。 |
+| 3 | 只留相关提醒 | 直接回答，省去空泛开场、复述、重复总结和邀约式收尾；只留相关提醒。 |
+| 4 | 只留必要提醒 | 直接给实质内容，提醒只留影响判断或行动的条件；保持自然句子，解释展开仍由详细程度决定。 |
 
 “单独放”是指按“补充说明放哪里”的设置，保存到独立文档或回答末尾。影响判断和操作的重要条件，每档都保留。
 
@@ -68,6 +70,8 @@ Response Tuner 把这些偏好分成两个独立的 0–4 档选项：**减少�
 | 4 | 全面分析 | 按问题需要展开依据、不同方案、适用条件和例子，把用户关心的各个方面讲完整。 |
 
 每档都先完成用户的问题；高档位按需展开，不靠重复凑字。
+
+简单回答直接说，复杂长回答先交代判断再展开，不强制三行摘要或重复总结。这些档位只调聊天表达：用户要求的完整邮件、帖子、报告和代码遵循其单独要求，不因聊天档位低而缩短或移入附注。需要原样交付的命令、报错、路径、数值和单位保留原样；真实不确定性不是套话。中文对照见 [表达示例](skills/response-tuner/references/response-examples.md)。
 
 插件初始值为 **减少套话 3 / 详细程度 3 / 补充说明保存到独立文档**。档位不代表固定百分比或字数；影响判断和操作的重要条件始终保留。
 
@@ -111,13 +115,15 @@ Response Tuner 把这些偏好分成两个独立的 0–4 档选项：**减少�
 
 只需先安装支持插件的 **Windows x64 版 Codex 桌面应用**，无需另外安装 Python、Git 或 Codex CLI。
 
-1. 打开 [v0.4.0 下载页](https://github.com/twilight000000/response-tuner/releases/tag/v0.4.0)，在 Assets 中下载 **ResponseTuner-Setup.exe**。
+1. 打开 [v0.5.0 下载页](https://github.com/twilight000000/response-tuner/releases/tag/v0.5.0)，在 Assets 中下载 **ResponseTuner-Setup.exe**。
 2. 双击 EXE，点击“开始安装”。安装包自带 Python 和全部插件依赖，通过 Codex 桌面应用自带的命令程序注册本地插件源；安装过程无需下载依赖。
 3. 安装结束后重启 Codex，在 **设置 → Hooks** 中审阅并信任 `SessionStart` 和 `UserPromptSubmit` 两个钩子。
 
 新用户自动选择盘符最后、可写的固定盘。例如 C、D、F 三个盘会先选 `F:\ResponseTuner`。设置和附注保存在该目录；独立运行环境和插件文件在其中的 `application` 子目录。已有安装沿用保存的位置，重复安装保留数据库和附注。无需管理员权限，不修改系统 PATH，也不安装系统 Python 或 Git。
 
 这是本地安装包，普通 ChatGPT 网页版不能直接使用。EXE 尚未做发布者代码签名，Windows 可能显示发布者提示；下载页同时提供 SHA256 校验值。更新时重新运行新版 EXE。`Source code` 压缩包供源码使用，不是双击安装包。
+
+**已有用户升级：**直接运行新版 EXE，无需先卸载或删除旧目录。安装器沿用已保存的数据位置，保留全局默认、各个对话的单独档位和开关，以及已有附注。新版本的自动钩子路径可能改变，重启 Codex 后请检查两个钩子的信任状态。首次安装才按盘符倒序选择可写固定盘，升级不会重新选盘或迁移附注。
 
 ### 源码安装（技术用户）
 

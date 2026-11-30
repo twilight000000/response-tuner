@@ -38,7 +38,7 @@ if not lock.exists():
     lock.write_text("\n".join(sorted(d.metadata["Name"] + "==" + d.version for d in distributions)) + "\n", encoding="utf-8")
 plugin = payload / "plugin"
 plugin.mkdir()
-for name in ["core.py", "server.py", "hook.py", "installer_backend.py", "install_location.py", "LICENSE", "PRIVACY.md", "README.md", "mcp.json", ".mcp.json", ".codex-plugin", "hooks", "skills", "assets", "tests"]:
+for name in ["core.py", "server.py", "hook.py", "installer_backend.py", "install_location.py", "LICENSE", "PRIVACY.md", "README.md", "CHANGELOG.md", "mcp.json", ".mcp.json", ".codex-plugin", "hooks", "skills", "assets", "tests"]:
     src = SOURCE / name
     if src.is_dir():
         shutil.copytree(src, plugin / name, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
