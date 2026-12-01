@@ -21,7 +21,7 @@ async def check():
                 initialized = await session.initialize()
                 assert initialized.capabilities.experimental["openai/settings"]["readTool"] == "read_settings"
                 listed = await session.list_tools()
-                assert {t.name for t in listed.tools} == {"read_settings", "update_settings", "get_policy", "update_chat_settings", "reset_chat_settings", "set_chat_enabled", "save_note", "read_notes", "list_notes"}
+                assert {t.name for t in listed.tools} == {"read_settings", "update_settings", "get_policy", "update_chat_settings", "reset_chat_settings", "set_chat_enabled", "save_note", "read_notes", "list_notes", "save_keyword", "list_keywords", "delete_keyword", "use_keywords"}
                 initial = await session.call_tool("read_settings", {})
                 assert initial.structuredContent["values"]["detail_level"] == 3
                 card = await session.call_tool("get_policy", {"chat_id": "smoke_a", "include_card": True})
@@ -33,6 +33,42 @@ async def check():
                     assert (await session.call_tool("update_chat_settings", invalid)).isError
                 assert not Path(root, "state.sqlite3").exists()
                 named_preset = await session.call_tool("update_chat_settings", {"chat_id": "smoke_a", "preset": "快速看"})
+                await session.call_tool("save_keyword", {"name": "换角度", "levels": {"detail_level": 4}, "strength": 3})
+                dictionary = await session.call_tool("list_keywords", {})
+                assert dictionary.structuredContent["keywords"] == [{"scope":"turn", "name": "换角度", "levels": {"detail_level": 4}, "strength": 3}]
+                called = await session.call_tool("get_policy", {"chat_id": "smoke_a", "keywords": ["换角度"]})
+                assert called.structuredContent["values"]["detail_level"] == 4 and called.structuredContent["temporary"]
+                normal = await session.call_tool("get_policy", {"chat_id": "smoke_a"})
+                assert normal.structuredContent["values"]["detail_level"] == 0 and not normal.structuredContent["temporary"]
+                await session.call_tool("save_keyword", {"name":"换角度","scope":"chat"})
+                scoped = await session.call_tool("use_keywords", {"chat_id":"smoke_a","keywords":["换角度"]})
+                assert scoped.structuredContent["active_keywords"][0]["name"] == "换角度"
+                next_turn = await session.call_tool("get_policy", {"chat_id":"smoke_a"})
+                assert next_turn.structuredContent["sources"]["detail_level"] == "chat_keyword"
+                await session.call_tool("save_keyword", {"name":"换角度","levels":{"defense_reduction":0}})
+                await session.call_tool("use_keywords", {"chat_id":"smoke_b","keywords":["换角度"]})
+                unbound = await session.call_tool("save_keyword", {"name":"换角度","levels":{"defense_reduction":None}})
+                assert unbound.structuredContent["levels"] == {"detail_level":4}
+                for chat in ("smoke_a", "smoke_b"):
+                    kept = (await session.call_tool("get_policy", {"chat_id":chat})).structuredContent
+                    assert kept["active_keywords"][0]["name"] == "换角度" and kept["values"]["defense_reduction"] == 3
+                await session.call_tool("save_keyword", {"name":"另一词","levels":{"detail_level":1},"scope":"chat"})
+                repeated_args = {"chat_id":"smoke_a","keywords":["换角度","另一词","换角度"]}
+                for tool, names_field in (("get_policy","turn_keywords"), ("use_keywords","active_keywords")):
+                    reply = (await session.call_tool(tool, repeated_args)).structuredContent
+                    assert reply["values"]["detail_level"] == 4
+                    assert [v["name"] for v in reply[names_field]] == ["另一词","换角度"]
+                await session.call_tool("delete_keyword", {"name":"另一词"})
+                stopped = await session.call_tool("use_keywords", {"chat_id":"smoke_a","keywords":["换角度"],"stop":True})
+                assert stopped.structuredContent["values"]["detail_level"] == 0
+                await session.call_tool("use_keywords", {"chat_id":"smoke_a","keywords":["换角度"]})
+                await session.call_tool("save_keyword", {"name":"换角度","scope":"turn"})
+                once = (await session.call_tool("use_keywords", {"chat_id":"smoke_a","keywords":["换角度"]})).structuredContent
+                assert once["sources"]["detail_level"] == "temporary" and not once.get("active_keywords")
+                for chat, source in (("smoke_a", "chat"), ("smoke_b", "chat_keyword")):
+                    kept = (await session.call_tool("get_policy", {"chat_id":chat})).structuredContent
+                    assert kept["sources"]["detail_level"] == source
+                assert (await session.call_tool("delete_keyword", {"name": "换角度"})).structuredContent["removed"]
                 assert named_preset.structuredContent["chat_overrides"] == {"defense_reduction": 3, "detail_level": 0}
                 tuned = await session.call_tool("update_chat_settings", {"chat_id": "smoke_a", "preset": "深入讲", "set": {"defense_reduction": 1}})
                 assert tuned.structuredContent["chat_overrides"] == {"defense_reduction": 1, "detail_level": 4}
@@ -77,7 +113,7 @@ async def check():
                 assert named.structuredContent["content"] == single.structuredContent["content"]
                 repeated = await session.call_tool("save_note", {"task_id": "smoke", "note_key": "scope", "title": "非关键补充", "content": "这是一条测试附注。"})
                 assert repeated.structuredContent["changed"] is False
-        print("PASS: initialize, 9 tools, settings card, shortcuts and fine tuning, single/all reset, independent global/chat settings, switch isolation, temporary overrides, invalid input, note write/directory/topic/full/unchanged")
+        print("PASS: initialize, 13 tools, per-keyword turn/chat scope and stop, settings card, shortcuts, single/all reset, chat isolation, notes")
 
 
 if __name__ == "__main__":

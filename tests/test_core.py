@@ -1,6 +1,8 @@
 import concurrent.futures
+import os
 from pathlib import Path
 import tempfile
+import threading
 import unittest
 from unittest.mock import patch
 
@@ -74,6 +76,61 @@ class StoreTests(unittest.TestCase):
         self.assertNotIn("第一条说明", text)
         self.assertNotIn("另一个任务", text)
 
+    def test_multiline_note_can_be_browsed_saved_again_and_updated(self):
+        for chat, newline in (("lf", "\n"), ("crlf", "\r\n"), ("cr", "\r")):
+            with self.subTest(chat=chat):
+                body = newline.join(("第一段", "", "    12.5 ms"))
+                self.store.save_note(chat, "one", "步骤", body)
+                path = self.store.note_path(chat)
+                original = path.read_bytes()
+                self.assertEqual(self.store.list_notes(chat)["status"], "ready")
+                self.assertEqual(self.store.read_notes(chat, title="步骤")["content"], body)
+                self.assertEqual(self.store.save_note(chat, "one", "步骤", body)["change"], "unchanged")
+                self.assertEqual(path.read_bytes(), original)
+                self.assertEqual(self.store.save_note(chat, "two", "备注", "下一条")["change"], "added")
+                self.assertEqual(self.store.save_note(chat, "one", "步骤", body + "。")["change"], "updated")
+                self.assertEqual(self.store.read_notes(chat, "one")["content"], body + "。")
+
+    def test_readers_wait_for_file_and_index_to_finish_updating(self):
+        self.store.save_note("a", "one", "示例", "旧正文")
+        replaced, release = threading.Event(), threading.Event()
+        real_replace = os.replace
+
+        def pause_after_replace(src, dest):
+            real_replace(src, dest)
+            replaced.set()
+            if not release.wait(5):
+                raise TimeoutError("test did not release writer")
+
+        with patch("core.os.replace", side_effect=pause_after_replace), concurrent.futures.ThreadPoolExecutor(4) as pool:
+            writer = pool.submit(self.store.save_note, "a", "one", "示例", "新正文")
+            try:
+                self.assertTrue(replaced.wait(5))
+                reads = [pool.submit(self.store.list_notes, "a"), pool.submit(self.store.read_notes, "a", "one"),
+                         pool.submit(self.store.read_notes, "a")]
+                done, _ = concurrent.futures.wait(reads, timeout=0.2)
+                self.assertFalse(done)
+            finally:
+                release.set()
+            self.assertEqual(writer.result()["change"], "updated")
+            self.assertEqual(reads[0].result()["status"], "ready")
+            self.assertEqual(reads[1].result()["content"], "新正文")
+            self.assertIn("新正文", reads[2].result()["content"])
+
+    def test_crlf_file_with_real_edit_remains_protected(self):
+        self.store.save_note("a", "one", "步骤", "第一段\r\n    第二段")
+        path = self.store.note_path("a")
+        # An editor can use CRLF for the entire Markdown file, including headings.
+        original = path.read_text(encoding="utf-8").replace("\n", "\r\n").encode("utf-8")
+        path.write_bytes(original)
+        self.assertEqual(self.store.list_notes("a")["status"], "ready")
+        edited = original.replace(b"    ", b"  ")
+        path.write_bytes(edited)
+        self.assertEqual(self.store.read_notes("a", "one")["status"], "modified")
+        with self.assertRaisesRegex(ValueError, "外部修改"):
+            self.store.save_note("a", "two", "另一条", "新内容")
+        self.assertEqual(path.read_bytes(), edited)
+
     def test_manual_file_changes_are_preserved(self):
         result = self.store.save_note("task1", "scope", "范围", "原内容")
         path = Path(result["path"])
@@ -106,5 +163,25 @@ class StoreTests(unittest.TestCase):
         self.assertEqual(path.read_bytes(), b"not a database")
 
 
+    def test_note_keeps_whitespace_and_deduplicates_only_newline_style(self):
+        original = "\n    first  \r\n\tsecond\rthird  \r\n"
+        self.store.save_note("a", "code", "代码", original)
+        target = self.store.note_path("a")
+        before = self.store.db.read_bytes(), target.read_bytes(), target.stat().st_mtime_ns
+        normalized = original.replace("\r\n", "\n").replace("\r", "\n")
+        for key, text in (("code", normalized), ("alias", normalized.replace("\n", "\r"))):
+            result = self.store.save_note("a", key, "代码", text)
+            self.assertEqual((result["change"], result["note_key"], result["note_count"]),
+                             ("unchanged", "code", 1))
+        self.assertEqual(self.store.read_notes("a", title="代码")["content"], original)
+        self.assertIn(original.encode(), target.read_bytes())
+        self.assertEqual((self.store.db.read_bytes(), target.read_bytes(), target.stat().st_mtime_ns), before)
+        self.assertEqual(self.store.save_note("a", "code", "新标题", normalized)["change"], "updated")
+        self.assertEqual(self.store.read_notes("a", "code")["content"], original)
+        self.assertEqual(self.store.save_note("a", "code", "新标题", normalized.rstrip())["change"], "updated")
+        self.assertEqual(self.store.save_note("a", "blank", "空", " \r\n\t")["status"], "empty")
+
+
 if __name__ == "__main__":
     unittest.main()
+

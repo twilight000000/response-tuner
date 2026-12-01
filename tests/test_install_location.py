@@ -69,6 +69,17 @@ class InstallLocationTests(InstallLocationFixture):
         self.assertFalse(newest_drive.exists())
         self.assertEqual(database.read_bytes(), b"existing data must be preserved")
 
+    def test_new_drive_does_not_hide_a_previous_fixed_drive_installation(self):
+        new, old = [self.root / drive / "ResponseTuner" for drive in ("Z", "F")]
+        old.mkdir(parents=True)
+        (old / "state.sqlite3").write_bytes(b"existing")
+        self.assertEqual(select_data_directory([new, old]), old)
+        self.assertFalse(new.exists())
+        new.mkdir(parents=True)
+        (new / "state.sqlite3").write_bytes(b"second installation")
+        with self.assertRaisesRegex(ValueError, "Multiple existing"):
+            select_data_directory([new, old])
+
     def test_multiple_legacy_databases_require_an_explicit_choice(self):
         folders = [self.root / "old-a", self.root / "old-b"]
         for folder in folders:

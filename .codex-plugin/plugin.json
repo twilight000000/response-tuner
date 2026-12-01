@@ -1,6 +1,6 @@
 {
   "name": "response-tuner",
-  "version": "0.7.0",
+  "version": "0.8.4",
   "description": "分别设置套话减少多少、回答多详细，并把补充说明保存到单独文档。",
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",

@@ -37,18 +37,21 @@ def windows_candidates():
 
 
 def select_data_directory(candidates, legacy_directories=()):
-    existing = {Path(path).resolve() for path in legacy_directories
+    candidates = [Path(path) for path in candidates]
+    if any(not path.is_absolute() for path in candidates):
+        raise ValueError("The data directory must be absolute.")
+    existing = {Path(path).resolve() for path in (*legacy_directories, *candidates)
                 if (Path(path) / "state.sqlite3").is_file()}
     if len(existing) > 1:
-        raise ValueError("Multiple existing data directories found; select one with -DataDirectory.")
+        locations = "\n".join(str(path) for path in sorted(existing))
+        raise ValueError("Multiple existing data directories found.\n" + locations +
+                         "\n请选择要沿用的目录。运行 EXE 前设置 RESPONSE_TUNER_DATA_DIR，"
+                         "或在 Install.ps1 中使用 -DataDirectory。")
     if existing:
         return existing.pop()
 
     errors = []
-    for value in candidates:
-        directory = Path(value)
-        if not directory.is_absolute():
-            raise ValueError("The data directory must be absolute.")
+    for directory in candidates:
         created = not directory.exists()
         try:
             directory.mkdir(parents=True, exist_ok=True)

@@ -6,9 +6,9 @@ Response Tuner gives you two independent controls for AI responses: how much rep
 
 The local Codex edition saves preferences for each conversation, supports global defaults and one-answer overrides, and can keep useful extra explanations in a separate notes file. Conditions that affect a decision or action stay in the main answer.
 
-**Available now:** local Codex plugin v0.7.0, MIT licensed. New Windows installations automatically choose the last writable fixed drive by drive letter; existing installations keep their saved location. Automatic loading requires installation and trust for the plugin's two hooks. A separate skills edition for the public plugin directory is in preparation and has not been published.
+**Available now:** local Codex plugin v0.8.4, MIT licensed. New Windows installations automatically choose the last writable fixed drive by drive letter; existing installations keep their saved location. Automatic loading requires installation and trust for the plugin's two hooks. A separate skills edition for the public plugin directory is in preparation and has not been published.
 
-**New in v0.7.0:** three named presets, a settings card that shows where each setting comes from, and the option to reset either control on its own. You can also browse this chat’s notes by topic or number. See the [changelog](CHANGELOG.md) and [evaluation instructions](evals/README.md) for the changes and test limitations.
+**New in v0.8.4:** save a phrase such as “in a hurry” with your preferred answer length, boilerplate level, or writing style. Use it for one question or keep it on in a single chat. This release also improves note saving and recovery on Windows. See the [changelog](CHANGELOG.md) and [evaluation instructions](evals/README.md) for the changes and test limitations.
 
 ## 两件事分别调
 
@@ -20,7 +20,7 @@ Response Tuner 把这些偏好分成两个独立的 0–4 档选项：**减少�
 
 ## 常用组合
 
-0.7.0 本地版支持按名字选模式。说“这个对话用快速看模式”，两个档位就会一起保存到当前对话。
+也可以按名字选模式。说“这个对话用快速看模式”，两个档位就会一起保存到当前对话。
 
 | 使用需要 | 减少套话 | 详细程度 | 表达偏好 |
 | --- | --- | --- | --- |
@@ -36,7 +36,7 @@ Response Tuner 把这些偏好分成两个独立的 0–4 档选项：**减少�
 
 | | 本地 Codex 完整版 | 商店技能版 |
 | --- | --- | --- |
-| 当前状态 | 已公开发布 v0.7.0 | 准备中，尚未上架 |
+| 当前状态 | 已公开发布 v0.8.4 | 准备中，尚未上架 |
 | 自动应用 | 安装并信任钩子后自动加载设置 | 由宿主选用技能或由用户明确调用 |
 | 设置保存 | 全局默认、各对话单独设置、仅本次临时调整 | 保存在当前对话上下文中 |
 | 附注 | 按对话保存到本机专用目录 | 根据宿主文件能力保存或提供下载 |
@@ -44,6 +44,24 @@ Response Tuner 把这些偏好分成两个独立的 0–4 档选项：**减少�
 以下安装与使用说明针对**已发布的本地 Codex 完整版**。普通 ChatGPT 网页聊天无法通过这些本机安装步骤获得相同的钩子和存储能力。
 
 旧版界面中的“回答设置”指同一个插件；内部标识仍为 `response-tuner`。
+
+## 自定义关键词
+
+在本机的任一对话定义一次，之后可以在各个已启用的对话里使用。每个词可只设档位、只设一种表达偏好的强度，也可以一起设。
+
+| 想怎么用 | 可以这样定义 |
+| --- | --- |
+| 快速拿结论 | 记住关键词“赶时间”，减少套话 4，详细程度 0。 |
+| 多考虑几个角度 | 记住关键词“换个角度”，强度 3，意思是从不同使用者的角度举例。 |
+| 两者一起用 | 记住关键词“做取舍”，意思是比较方案的得失，强度 4，详细程度 2。 |
+
+多个持续词调整同一档位时，最后点名的词优先。例如先说“简答”，再说“详答”，再说“简答”，就会切回简答。
+
+0.8.4 起，可以说“让‘赶时间’只管详细程度，解除它的减少套话绑定”。已经启用这个词的聊天会继续使用它，减少套话回到各自其他设置决定的档位。
+
+把一个持续词的默认范围改为“仅本次”后，各聊天保留当时的启用状态。在某个聊天再次点名时，就会按新范围生效，一问之后按该聊天的其他设置回答。
+
+每个词默认仅影响本次。说“把‘做取舍’的默认范围设为本对话直到关闭”，以后在某个对话有意使用时，后续提问会继续应用。说“停用这个对话的‘做取舍’”可恢复原档。也可以临时指定“只在这一问用‘做取舍’”或“这个对话一直用‘做取舍’”，词条原有默认范围会保留。只讨论、引用、翻译词名或明确说“别用”时，照常回答。说“列出我的关键词”可查看定义，说“把‘做取舍’的强度改为 2”可修改，说“删除关键词‘做取舍’”可移除。强度 0 表示不额外强调，1 轻微、2 适中、3 明显、4 充分，控制该偏好在答复里的体现程度。
 
 ## 减少套话
 
@@ -93,7 +111,7 @@ Response Tuner 把这些偏好分成两个独立的 0–4 档选项：**减少�
 
 关闭开关按当前聊天 ID 保存。关闭后继续聊天、恢复旧聊天或压缩上下文，都保持关闭；新对话仍默认开启。“这次先不用”只影响当前一轮，不关闭整个对话。关闭不改全局档位，也不删除已有补充说明。
 
-插件在新对话开始、恢复、清空、分支和上下文压缩时读取开关；每轮用户消息提交时刷新当前设置。正常成功加载不在回答里播报。钩子只读取聊天 ID 和设置，不保存聊天正文，也不把引用中的“关闭”误当作命令；开关由模型在用户明确要求时调用工具保存。
+插件在新对话开始、恢复、清空、分支和上下文压缩时读取开关；每轮用户消息提交时刷新当前设置。正常成功加载不在回答里播报。钩子读取聊天 ID 和设置，在内存中查找本条提问出现的个人词名，不保存提问正文，也不把引用中的“关闭”误当作命令；开关由模型在用户明确要求时调用工具保存。
 
 两个档位按真实聊天 ID 单独保存，不同对话互不覆盖。优先级为**本次临时设置 > 本对话设置 > 全局默认**。未说明范围的调档默认只改本对话；明确说“全局默认”才改全局。只调整一个选项时，另一个保持原有设置或继承关系。可以只恢复一个档位。整组恢复全局默认会清除本对话两个单独档位，并持续跟随全局后续变化，不是恢复出厂的 3＋3，也不自动开启已关闭的对话。新聊天 ID 默认跟随全局，不复制其他对话的单独档位。
 
@@ -111,6 +129,8 @@ Response Tuner 把这些偏好分成两个独立的 0–4 档选项：**减少�
 
 **在聊天里查阅附注**
 
+0.8.4 可以识别带 UTF-8 编码标记的附注。如果旧版本保存失败，但全文中已经出现了新正文，可以重试原来的主题保存。插件核对整份文件后才会修复目录；有其他手动改动时，仍可在聊天里读全文。
+
 - “列出这个对话的附注目录。”——只显示编号和主题。
 - “看第 2 条附注。”或“看缓存背景那条。”——直接展示选中主题的完整原文，详细程度低也不缩写。
 - “看全部附注。”——保留原有全文读取和本地文件入口。
@@ -125,7 +145,7 @@ Response Tuner 把这些偏好分成两个独立的 0–4 档选项：**减少�
 
 只需先安装支持插件的 **Windows x64 版 Codex 桌面应用**，无需另外安装 Python、Git 或 Codex CLI。
 
-1. 打开 [v0.7.0 下载页](https://github.com/twilight000000/response-tuner/releases/tag/v0.7.0)，在 Assets 中下载 **ResponseTuner-Setup.exe**。
+1. 打开 [最新版下载页](https://github.com/twilight000000/response-tuner/releases/latest)，在 Assets 中下载 **ResponseTuner-Setup.exe**。
 2. 双击 EXE，点击“开始安装”。安装包自带 Python 和全部插件依赖，通过 Codex 桌面应用自带的命令程序注册本地插件源；安装过程无需下载依赖。
 3. 安装结束后重启 Codex，在 **设置 → Hooks** 中审阅并信任 `SessionStart` 和 `UserPromptSubmit` 两个钩子。
 
@@ -178,6 +198,10 @@ macOS/Linux 尚未验证完整安装流程。不要把另一台电脑的 runtime
 
 ## 已实现的工具
 
+- `save_keyword`、`list_keywords`、`delete_keyword` 管理个人词库。
+- `use_keywords` 按词条默认范围使用，可明确指定仅本问或本对话，也可停用本对话的词。
+- `get_policy` 只读查看持续生效的词；传入 keywords 可预览本问临时设置。
+
 - `read_settings`：全局默认的 schema、当前值和原生布局。
 - `update_settings`：只持久更新传入的全局默认设置项。
 - `update_chat_settings` 支持按名字选模式以及单独调档。
@@ -205,7 +229,7 @@ python -m unittest discover -s tests -p "test_*.py"
 python tests/smoke_mcp.py
 ```
 
-EXE 验证包括独立 Codex 配置、仅系统 PATH（找不到 Python/Git）、桌面应用自带 CLI 的真实注册、缓存插件的 9 个 MCP 工具、钩子和重复安装保留数据。此验证在现有 Windows 电脑中隔离进行，不等同于另一台全新系统虚拟机实测。
+已发布的 0.7.0 EXE 验证包括独立 Codex 配置、仅系统 PATH（找不到 Python/Git）、桌面应用自带 CLI 的真实注册、缓存插件的 9 个 MCP 工具、钩子和重复安装保留数据。此验证在现有 Windows 电脑中隔离进行，不等同于另一台全新系统虚拟机实测。
 
 MCP 冒烟测试需要使用已安装 `requirements.txt` 依赖的 Python。协议与存储测试通过不代表所有模型都达到同样的表达效果。
 

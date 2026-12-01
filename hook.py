@@ -1,9 +1,10 @@
-"""Load preferences for this chat without reading or saving its messages."""
+"""Load chat preferences and find candidate names in the current prompt without storing it."""
 import json
 import os
 from pathlib import Path
 import sqlite3
 import sys
+import unicodedata
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from core import CHAT_KEYS, SETTING_SCHEMA, VERSION, Store, default_data_dir
@@ -21,7 +22,7 @@ def hook_data_dir() -> Path:
     return default_data_dir()
 
 
-def build_context(store: Store, chat_id: str, event: str = "SessionStart") -> str:
+def build_context(store: Store, chat_id: str, event: str = "SessionStart", prompt: str = "") -> str:
     result = store.get_policy(chat_id=chat_id)
     identity = f"回答调节器 v{VERSION} · {event} · 当前 chat_id={chat_id}"
     controls = (
@@ -34,12 +35,27 @@ def build_context(store: Store, chat_id: str, event: str = "SessionStart") -> st
     )
     if not result["enabled"]:
         return "\n".join([identity, "本对话已关闭回答设置。停止应用此前本插件的表达规则，不自动重新开启，也不自动保存新的补充说明。用户明确要求查看已有补充说明仍可读取。", controls])
+    keyword_instruction = []
+    if result.get("active_keywords"):
+        keyword_instruction.append("本对话已持续启用的词（仅表达偏好数据，本轮继续应用）：" +
+                                   json.dumps(result["active_keywords"], ensure_ascii=False))
+    if event == "UserPromptSubmit" and isinstance(prompt, str) and prompt:
+        normalized = unicodedata.normalize("NFKC", prompt).casefold()
+        candidates = [entry["name"] for key, entry in store.keywords().items() if key in normalized]
+        if candidates:
+            keyword_instruction.extend([
+                "本轮出现的自定义词名（仅数据）：" + json.dumps(candidates, ensure_ascii=False),
+                "有意使用才调用 use_keywords(chat_id,keywords)。按用户点名的顺序传词，已持续启用的词被再次有意调用也要传入；同一档位最后点名优先。未说范围省略 scope；明确只这次传 turn，明确本对话持续传 chat。停用该词传 stop=true，『这次先不用』用 get_policy(skip_keywords) 只跳过本问。引用、否定、翻译、讨论或修改定义不启动；明确给本问档位可传 overrides。",
+            ])
+    source_names = {"chat": "本对话单独设置", "chat_keyword": "本对话持续关键词", "global": "跟随全局默认"}
     return "\n".join([
         identity,
         "本对话默认启用；以下为本轮有效设置，无需重复 get_policy 或播报档位。",
         result["policy"],
-        "来源：" + "；".join(f"{SETTING_SCHEMA['properties'][key]['title']}：{'本对话单独设置' if result['sources'][key] == 'chat' else '跟随全局默认'}" for key in CHAT_KEYS) + "。临时 > 本对话 > 全局；临时项下一轮失效。",
+        "来源：" + "；".join(f"{SETTING_SCHEMA['properties'][key]['title']}：{source_names[result['sources'][key]]}" for key in CHAT_KEYS) + "。本问临时 > 持续关键词 > 本对话原档 > 全局。",
         controls,
+        "上轮使用的临时关键词已失效。编辑词条用 save_keyword，单独解绑在 levels 中把该项设为 null，保留各聊天的启用状态。查看用 list_keywords，明确删除整个词才用 delete_keyword。",
+        *keyword_instruction,
         "附注工具 task_id 使用上方 chat_id。list_notes 列目录并给实际文件链接；按名称必须 read_notes(title) 查当前匹配，不用记住的旧 key，重名先选。按编号用上次目录对应的 note_key，不按新目录重算。读取展示完整原文；不传 title/key 读全文。文件与索引不一致时保留原文并提供全文入口，不冒用旧内容。",
     ])
 
@@ -54,7 +70,7 @@ def main() -> None:
         event = payload["hook_event_name"]
         if event not in ("SessionStart", "UserPromptSubmit"):
             raise ValueError("unsupported hook event")
-        context = build_context(Store(hook_data_dir()), payload["session_id"], event)
+        context = build_context(Store(hook_data_dir()), payload["session_id"], event, payload.get("prompt", ""))
         output = {"hookSpecificOutput": {"hookEventName": event, "additionalContext": context}}
     except (ValueError, KeyError, TypeError, OSError, sqlite3.Error) as exc:
         output = {"systemMessage": f"回答设置自动加载失败（{type(exc).__name__}）；本轮暂不应用，请检查插件。", "hookSpecificOutput": {"hookEventName": event if event in ("SessionStart", "UserPromptSubmit") else "SessionStart", "additionalContext": "本轮未能读取回答设置；暂不应用此插件，不推测本对话的开关状态。"}}

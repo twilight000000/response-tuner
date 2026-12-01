@@ -97,6 +97,18 @@ class ChatHookTests(unittest.TestCase):
         self.assertNotIn("默认启用", result["hookSpecificOutput"]["additionalContext"])
         self.assertEqual(self.store.db.read_bytes(), b"not a database")
 
+    def test_first_launch_during_database_creation_uses_defaults_without_writing(self):
+        self.data.mkdir()
+        with closing(sqlite3.connect(self.store.db)) as writer:
+            writer.execute("BEGIN IMMEDIATE")
+            writer.execute("CREATE TABLE preferences (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+            before = self.store.db.read_bytes()
+            result = self.invoke(event="UserPromptSubmit")
+            self.assertNotIn("systemMessage", result)
+            self.assertIn("详细程度 3/4", result["hookSpecificOutput"]["additionalContext"])
+            self.assertEqual(before, self.store.db.read_bytes())
+            writer.rollback()
+
     def test_launcher_handles_unicode_and_spaces(self):
         plugin = self.root / "插件 有空格"
         plugin.mkdir()
