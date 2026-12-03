@@ -6,9 +6,15 @@ Response Tuner gives you two independent controls for AI responses: how much rep
 
 The local Codex edition saves preferences for each conversation, supports global defaults and one-answer overrides, and can keep useful extra explanations in a separate notes file. Conditions that affect a decision or action stay in the main answer.
 
-**Available now:** local Codex plugin v0.8.4, MIT licensed. New Windows installations automatically choose the last writable fixed drive by drive letter; existing installations keep their saved location. Automatic loading requires installation and trust for the plugin's two hooks. A separate skills edition for the public plugin directory is in preparation and has not been published.
+**Available now:** local Codex plugin v0.9.1, MIT licensed. New Windows installations automatically choose the last writable fixed drive by drive letter; existing installations keep their saved location. Automatic loading requires installation and trust for the plugin's two hooks. A separate skills edition for the public plugin directory is in preparation and has not been published.
 
-**New in v0.8.4:** save a phrase such as “in a hurry” with your preferred answer length, boilerplate level, or writing style. Use it for one question or keep it on in a single chat. This release also improves note saving and recovery on Windows. See the [changelog](CHANGELOG.md) and [evaluation instructions](evals/README.md) for the changes and test limitations.
+**New in v0.9.1** — Use Ponytail for simpler implementations and Response Tuner for the depth of the explanation. Shorter per-turn instructions and fewer tool calls for simple one-off keywords reduce overhead. See the [release notes](https://github.com/twilight000000/response-tuner/releases/tag/v0.9.1).
+
+## 新版可以和 Ponytail 一起用
+
+想让 AI 少写代码，又希望它把原因讲清楚？开着 Ponytail，把回答调节器的详细程度调到 4 就行。两个插件都能独立使用。
+
+0.9.1 精简了每轮重复加载的提示，也让简单的单次关键词少走一步。普通问答对照测试中，总 Token 减少了 8.6%，实际用量随问题和缓存变化。[查看实测条件与兼容说明](CHANGELOG.md) · [下载 Windows 安装包](https://github.com/twilight000000/response-tuner/releases/latest/download/ResponseTuner-Setup.exe)
 
 ## 两件事分别调
 
@@ -36,7 +42,7 @@ Response Tuner 把这些偏好分成两个独立的 0–4 档选项：**减少�
 
 | | 本地 Codex 完整版 | 商店技能版 |
 | --- | --- | --- |
-| 当前状态 | 已公开发布 v0.8.4 | 准备中，尚未上架 |
+| 当前状态 | 已公开发布 v0.9.1 | 准备中，尚未上架 |
 | 自动应用 | 安装并信任钩子后自动加载设置 | 由宿主选用技能或由用户明确调用 |
 | 设置保存 | 全局默认、各对话单独设置、仅本次临时调整 | 保存在当前对话上下文中 |
 | 附注 | 按对话保存到本机专用目录 | 根据宿主文件能力保存或提供下载 |

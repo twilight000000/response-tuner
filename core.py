@@ -12,7 +12,7 @@ import unicodedata
 
 DEFAULTS = {"defense_reduction": 3, "detail_level": 3, "notes_destination": "独立文档"}
 CHAT_KEYS = ("defense_reduction", "detail_level")
-VERSION = "0.8.4"
+VERSION = "0.9.1"
 PRESETS = {
     "快速看": {"defense_reduction": 3, "detail_level": 0},
     "讲明白": {"defense_reduction": 3, "detail_level": 2},
@@ -66,19 +66,41 @@ def validate_patch(patch: dict) -> dict:
     return patch
 
 
-def policy(values: dict) -> str:
-    r, d = values["defense_reduction"], values["detail_level"]
+COMPATIBILITY = (
+    "若 Ponytail 已启用，按其要求精简实现、完成验证，解释仍按详细程度。"
+    "工程结尾合并实际未核验项与风险，正文已说过的免重复。普通问答省去无关声明。"
+)
+
+
+def level_rules(values: dict) -> list[str]:
+    lines = []
+    for key, levels in (("defense_reduction", REDUCTION), ("detail_level", DETAIL)):
+        if key in values:
+            level = values[key]
+            name, description = levels[level]
+            title = SETTING_SCHEMA["properties"][key]["title"]
+            lines.append(f"{title} {level}/4（{name}）：{description}")
+    return lines
+
+
+def turn_policy(values: dict) -> str:
     route = (
         "正文按详细程度讲清楚，附注只放有用的非关键延伸。save_note 成功且 changed=true 后，文末合并一行提示主题及实际文件链接；未变不提示，失败不冒充保存。"
         if values["notes_destination"] == "独立文档" else
         "非关键补充按需放文末；附注不收录空泛套话，无补充则不加附注。"
     )
     return "\n".join([
-        f"减少套话 {r}/4（{REDUCTION[r][0]}）：{REDUCTION[r][1]}",
-        f"详细程度 {d}/4（{DETAIL[d][0]}）：{DETAIL[d][1]}",
+        *level_rules(values),
         route,
+        COMPATIBILITY,
+    ])
+
+
+def policy(values: dict) -> str:
+    return "\n".join([
+        turn_policy(values),
         "两项独立：减少套话只减冗余，不减解释、核实或任务完成度；详细程度只调展开，不恢复套话。不用固定字数或断句压缩。",
-        "会影响结论、选择或行动的具体条件、未知事项与操作影响，始终在正文相关位置说明一次。",
+        "会影响结论、选择或行动的具体条件、未知事项与操作影响，始终在正文相关位置说明一次，工程结尾也算正文。",
         "保留需要原样交付的代码、命令、报错、路径、数值及单位；真实不确定性不是套话，不机械禁用“可能”等词。",
         "规则只调聊天表达；邮件、帖子、报告等成品遵循用户要求，不随聊天档位缩短或改变语气。用户要求的完整内容留在交付正文。",
         "短回答不套摘要标题；长回答按需分层，不强制标题或三行格式。附注只放有用的非关键延伸，不编造、不记录隐藏推理；失败时必要信息留正文。",

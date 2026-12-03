@@ -13,6 +13,42 @@ class KeywordTests(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.store = Store(Path(temp.name))
 
+    def test_compact_turn_keeps_live_settings_and_restores_instructions_on_start(self):
+        startup = build_context(self.store, "a")
+        self.store.update_chat_preferences("a", {"detail_level": 4})
+        self.store.update_preferences({"notes_destination": "文末附注"})
+        turn = build_context(self.store, "a", "UserPromptSubmit", "普通提问")
+        self.assertIn("read_notes", startup)
+        self.assertNotIn("read_notes", turn)
+        self.assertLess(len(turn), len(startup) // 2)
+        self.assertIn("详细程度 4/4", turn)
+        self.assertIn("文末", turn)
+        self.assertNotIn("save_note", turn)
+        self.assertIn("Ponytail", turn)
+        self.assertIn("Ponytail", self.store.get_policy(chat_id="a")["policy"])
+
+    def test_mode_name_is_only_a_candidate_and_never_activates_by_matching(self):
+        self.store.save_keyword("lite", levels={"detail_level": 0}, scope="chat")
+        context = build_context(self.store, "a", "UserPromptSubmit", "/ponytail lite")
+        self.assertIn("同名词不触发", context)
+        self.assertIn("use_keywords", context)
+        self.assertFalse(self.store.active_keywords("a"))
+
+    def test_inline_levels_are_conditional_and_only_for_stateless_keywords(self):
+        self.store.save_keyword("短答", levels={"detail_level": 0})
+        def prompt(text):
+            return build_context(self.store, "a", "UserPromptSubmit", text)
+
+        context = prompt("短答，为什么？")
+        self.assertIn("详细程度 0/4", context)
+        self.assertIn("仅在有意使用", context)
+        self.assertNotIn("详细程度 0/4", prompt("下一问"))
+        self.store.save_keyword("举例", strength=3)
+        self.assertIn("use_keywords", prompt("举例"))
+        self.assertIn("use_keywords", prompt("短答，举例"))
+        self.store.use_keywords("a", ["短答"], scope="chat")
+        self.assertIn("use_keywords", prompt("短答"))
+
     def test_empty_and_legacy_read_only(self):
         self.assertEqual(self.store.keywords(), {})
         self.assertFalse(self.store.delete_keyword("换角度")["removed"])
